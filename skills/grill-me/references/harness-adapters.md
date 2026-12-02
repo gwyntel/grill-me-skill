@@ -6,8 +6,9 @@ recommended answer is expressed, whether a subagent may ask the user, and where 
 file has to live to be seen.
 
 Verified 2026-11-16 against primary sources (official docs, SDK types, tool schemas in
-source). Tool names drift — when a name here does not exist in your tool list, believe
-your tool list, fall back to the prose round, and update this file.
+source); the Muse entry was verified 2026-12-02 against the live Muse tool surface
+(`muse.create_options`). Tool names drift — when a name here does not exist in your tool
+list, believe your tool list, fall back to the prose round, and update this file.
 
 ## At a glance
 
@@ -21,6 +22,7 @@ your tool list, fall back to the prose round, and update this file.
 | DeepSeek Harness | `ask_user_question` | 1+ (no documented cap) | optional; open-ended allowed | first option + `(Recommended)` in label | `custom` field, no auto row |
 | Pi | none | — | — | prose | prose |
 | Antigravity | `ask_question` | array (cap undocumented) | ≥2 bare strings, `is_multi_select` | first option + `(Recommended)` prefix | automatic "Other (write your answer)" |
+| Muse | `create_options` | **1 per message** | 2 typical, short reply texts, no descriptions | first option + `(Recommended)` in reply text | none — type instead of tapping; never author "Other" |
 
 Subagent rule, all of them: **the interviewer stays in the main thread.** No harness here
 lets a child agent ask the user.
@@ -176,6 +178,35 @@ lets a child agent ask the user.
   duplicate its UX: prefer one-question rounds there, and say so once instead of batching.
   Headless `agy -p` has no answerer (run ends `WAITING`).
 
+## Muse
+
+- **Tool** `create_options`: for a known, bounded choice, call it with the options as
+  short reply texts, then place the returned `embed_token` unchanged in the same reply
+  as the question. Tapping an option sends its exact text as the user's next message.
+  For an open-ended question, ask it in plain text — no widget.
+- **Round** — **one question per message**: each `create_options` call makes one widget
+  for one question, so a round is a single question, asked sequentially in dependency
+  order like Cline. Do not batch several option widgets into one reply.
+- **Options** — generally no more than two; add more only when the decision genuinely
+  needs a larger bounded set. Each option is a short reply that naturally answers the
+  question ("Yes, use Postgres"), not a label + description pair. There is no
+  multi-select: a tap sends exactly one reply.
+- **Recommended** — no recommended field and no native marking. Put the recommended
+  reply first and suffix its text `(Recommended)`; strip the marker from the tapped
+  reply before recording the decision, as with Cline and Antigravity.
+- **Free text** — there is no automatic "Other" row, and a hand-written "Other" or
+  "Type your own" is explicitly forbidden: the user can always just type a reply
+  instead of tapping. A typed reply is the answer; an ignored widget is not consent.
+- **Subagents** — a delegated subagent's reply goes to the parent agent, never to the
+  user, so its option widget never renders. The interviewer stays in the main thread.
+- **Skills** — no verified install dot-dir: copy the skill directory into the Muse
+  workspace's skill tree and confirm the agent discovers it; do not assume a
+  `~/.muse/skills` path exists.
+- **Friction** — the options are invisible until the `embed_token` is pasted into the
+  reply. If the widget does not render, the token is missing, altered, or in a
+  different message than the question. A tapped option arrives verbatim, so the
+  `(Recommended)` suffix must be stripped before the decision is recorded.
+
 ## Unknowns (do not guess these)
 
 - Codex: whether `request_user_input` has shipped in the latest tagged release — public Codex
@@ -186,3 +217,7 @@ lets a child agent ask the user.
 - DeepSeek `dsh`: per-call question cap (undocumented; the schema is unbounded).
 - Claude Code: whether a future release enables `AskUserQuestion` inside subagents. Today's
   docs say no.
+- Muse: whether several `create_options` widgets in a single reply render reliably
+  (assume not; ask sequentially until verified). Muse skill install/discovery path —
+  no dot-dir verified, so the adapter states the workspace skill tree, not a path.
+

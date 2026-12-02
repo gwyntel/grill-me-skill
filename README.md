@@ -23,6 +23,7 @@ Ported from Matt Pocock's `grilling` skill (`mattpocock/skills`, MIT) — see `N
 | DeepSeek Harness | `ask_user_question` | unbounded |
 | Pi | none — prose round | — |
 | Antigravity | `ask_question` (native `/grill-me` already ships) | 1 preferred |
+| Muse | `create_options` | 1 per message (sequential) |
 
 Details, exact parameter shapes, subagent rules and install paths per harness:
 `skills/grill-me/references/harness-adapters.md`.
@@ -35,14 +36,14 @@ all of them at once, each one pre-answered so the user can accept the default wi
 
 Two rules travel everywhere: **the interviewer stays in the main thread** (no harness here
 lets a subagent ask the user), and **the recommended option goes first** (Cline pre-selects
-it; Codex, OpenClaw, DeepSeek and Antigravity document `(Recommended)` in the label; Hermes
-and Claude Code mark it themselves).
+it; Muse, Codex, OpenClaw, DeepSeek and Antigravity put `(Recommended)` on the recommended
+reply/label; Hermes and Claude Code mark it themselves).
 
 ## Layout
 
 ```
 skills/grill-me/SKILL.md                      # the workflow, harness-neutral
-skills/grill-me/references/harness-adapters.md # per-harness surface map (verified 2026-11-16)
+skills/grill-me/references/harness-adapters.md # per-harness surface map (verified 2026-11-16; Muse added 2026-12-02)
 LICENSE.txt                                   # upstream MIT licence, unmodified
 NOTICE.md                                     # upstream, revision, what was adapted
 ```
@@ -68,6 +69,7 @@ Copy the directory to the harness's skill root — every path below is a directo
 | DeepSeek Harness | `<dshHome>/skills/grill-me` or `<repo>/.agents/skills/grill-me` |
 | Pi | `~/.agents/skills/grill-me` or `<repo>/.agents/skills/grill-me` |
 | Antigravity | `~/.gemini/config/skills/grill-me` or `<repo>/.agents/skills/grill-me` |
+| Muse | agent workspace skill tree (no `~/.muse/skills` dot-dir verified — see `harness-adapters.md`) |
 
 ```sh
 cp -R skills/grill-me ~/.hermes/skills/productivity/grill-me
@@ -112,3 +114,6 @@ are separate, and the install is what the agent actually loads.
   number the questions, recommendation under each, then wait.
 - **User wants one question at a time** — supported; the round default is a default, not a
   rule. Antigravity and Cline behave that way natively; do not fight them.
+- **Options don't render (Muse)** — the `embed_token` from `create_options` wasn't pasted,
+  unchanged, into the same reply as the question; without it the widget is invisible.
+
