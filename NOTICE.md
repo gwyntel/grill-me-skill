@@ -51,8 +51,9 @@ interface metadata, and its sibling skills (`grill-with-docs`, `triage`, `wayfin
 
 `skills/grill-me/references/harness-adapters.md` is this port's own research, not
 upstream's: tool names, per-call caps, subagent rules, skill-install paths and frontmatter
-quirks for eight harnesses, verified 2026-11-16 against primary sources (official docs, SDK
-types, tool schemas in source). Harness and product names belong to their owners; the table
+quirks for nine harnesses, verified 2026-11-16 against primary sources (official docs, SDK
+types, tool schemas in source); the Muse entry was verified 2026-12-02 against the live
+Muse `create_options` surface. Harness and product names belong to their owners; the table
 asserts facts about their public interfaces, no affiliation.
 
 ## Licence of this repository
@@ -60,3 +61,4 @@ asserts facts about their public interfaces, no affiliation.
 The adapted text is distributed under the upstream MIT terms (carried forward, not
 re-licensed). Upstream copyright is Matt Pocock's; the port's structure and additions are
 GwynTel's.
+

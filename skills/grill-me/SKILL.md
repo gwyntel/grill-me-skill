@@ -1,7 +1,7 @@
 ---
 name: grill-me
 description: Grill a plan or design in rounds of questions.
-version: 1.1.0
+version: 1.2.0
 author: gwyntel
 license: MIT
 derived_from: mattpocock/skills skills/productivity/grilling/SKILL.md @ 5863806dd4e15c63174bee4e7515a4256792ecfa
@@ -24,7 +24,7 @@ already under way with an agreed design.
 
 This skill is harness-neutral. `references/harness-adapters.md` carries the verified
 question tool, per-call cap, subagent rule, skill-install path and frontmatter quirks for
-Hermes, Claude Code, Codex, Cline, OpenClaw, DeepSeek Harness, Pi and Antigravity. Read it
+Hermes, Claude Code, Codex, Cline, OpenClaw, DeepSeek Harness, Pi, Antigravity and Muse. Read it
 when you are not on Hermes, or when the surface behaves differently than described below.
 
 ## The design tree and the frontier
@@ -39,11 +39,13 @@ answers pushes the frontier outward and opens questions that were blocked.
 ## A round is one call to the question tool
 
 Every harness with a structured-question surface caps how much one call can carry — one
-question (Cline), three (Codex, OpenClaw), four (Claude Code), five (Hermes), or
+question (Cline, Muse), three (Codex, OpenClaw), four (Claude Code), five (Hermes), or
 undocumented (DeepSeek Harness, Antigravity). **Probe the cap once, then treat it as the
 round size.** You know what the harness offers from the tool description in front of you;
 do not assume the Hermes number elsewhere, and do not spend a round asking about its own
-limit.
+limit. On Muse a round is one question per message: each `create_options` call makes one
+widget, and the returned `embed_token` must be pasted unchanged into the same reply as
+the question, or the options never render.
 
 - **Ask the whole frontier in one call**, up to the cap. Independent questions go in a
   single call — never a chain of one-question calls when a wider call would fit.
@@ -64,25 +66,33 @@ limit.
 **In the main thread, always.** On nearly every harness a child agent cannot reach the
 user: Codex answers `request_user_input` only on the root thread, OpenClaw restricts
 `ask_user` to the main session, a live DeepSeek child cannot call its tool at all, Claude
-Code states `AskUserQuestion` is unavailable in subagents, and Hermes children have no
-`clarify`. Delegating the interviewer strands the session — so gather facts with subagents
+Code states `AskUserQuestion` is unavailable in subagents, Hermes children have no
+`clarify`, and on Muse a subagent's option widget never reaches the user — its reply goes
+to the parent agent. Delegating the interviewer strands the session — so gather facts with subagents
 if you like, but ask the user yourself.
 
 ## Shaping each question
 
 - **Recommended option first.** That is the portable contract: Cline pre-selects the first
   option so Enter accepts it, and Codex, OpenClaw, DeepSeek and Antigravity all document
-  "put the recommended option first and suffix its label `(Recommended)`". Hermes and
+  "put the recommended option first and suffix its label `(Recommended)`". Muse follows
+  the same convention on its reply texts — first reply, suffixed `(Recommended)`. Hermes and
   Claude Code label the first choice themselves — **do not duplicate the marker there**;
   add it only where the harness has no native marking.
 - **Respect the option count.** Two to four is the safe band everywhere; Codex wants two to
   three, Cline rejects fewer than two or more than five, Claude Code and Antigravity accept
-  two to four. If the real decision space is not enumerable into honest options, ask
-  open-ended (Hermes, DeepSeek and Antigravity allow no options at all).
+  two to four, Muse generally wants two — more only when the decision needs a larger
+  bounded set. Muse options are short reply texts with no description field, like Cline's
+  bare strings. If the real decision space is not enumerable into honest options, ask
+  open-ended (Hermes, DeepSeek and Antigravity allow no options at all; on Muse ask in
+  plain text, with no widget).
 - **Never author an "Other".** Every surface with options appends its own free-text row.
-  A hand-written "Other" duplicates it and reads as noise.
+  A hand-written "Other" duplicates it and reads as noise. Muse has no free-text row at
+  all — the user types instead of tapping — and a hand-written "Other" or "Type your own"
+  is explicitly forbidden there.
 - **Multi-select** only for "which of these apply" — scope lists, features, acceptance
-  criteria. Mutually exclusive forks are single-select.
+  criteria. Mutually exclusive forks are single-select. Muse has no multi-select: a tap
+  sends exactly one reply, so scope lists go one question at a time, or in prose.
 - **Each option must be a decision**, not a restatement of the question — "Postgres with a
   migration script" beats "yes, use a database".
 - **Title each question by the decision it settles** ("Retention policy", not "Question
@@ -123,8 +133,9 @@ The answers are the only record of what was decided, and sessions compact.
 - A question the user skipped or left unanswered stays **open**. Every harness reports a
   skip distinctly — an empty selection, `no_answer`, a thrown "user did not answer". Never
   infer a decision from silence, and never re-ask it identically; reframe or retire the
-  branch.
-- Antigravity and Cline echo the `(Recommended)` marker inside the answer string; strip it
+  branch. Muse reports no distinct skip: an ignored widget is silence, and a typed reply
+  instead of a tap is the answer.
+- Antigravity, Cline and Muse echo the `(Recommended)` marker inside the answer string; strip it
   before recording the decision.
 
 ## Closing
@@ -140,7 +151,7 @@ assumed.
    that and name every assumption you are carrying.
 
 If the user asks for one question at a time, honour it: single-question calls. The
-round-based default is a default, not a rule — and on Antigravity and Cline the platform
+round-based default is a default, not a rule — and on Antigravity, Cline and Muse the platform
 already behaves that way, so do not fight it.
 
 ## Pitfalls
@@ -152,6 +163,8 @@ already behaves that way, so do not fight it.
 - **Assuming the cap.** A five-question round on Codex or Cline is a rejected or truncated
   call. Probe, then size the round to the surface.
 - **Delegating the interviewer** to a subagent that cannot ask the user.
+- **An option widget that never appears (Muse)** — the `embed_token` was not placed,
+  unchanged, in the same reply as the question.
 - **Interrogating the user for facts** you could look up in ten seconds.
 - **Asking decisions nobody cares about** — for genuinely low-stakes forks, decide it,
   say so under *settled*, and spend the round on the real forks.
@@ -171,3 +184,4 @@ rounds are structured-question calls sized to the surface's cap, the "recommende
 paragraph becomes the first option, sub-agents become the host's delegation tool, and
 state persistence plus the confirmation gate are additions. The harness adapter table is
 this port's own research, not upstream's. See `NOTICE.md`.
+
